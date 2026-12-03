@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #faf9f6;
+    color: #1e2430;
+    min-height: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid #452b8a;
+    outline-offset: 2px;
+  }
+}
+
+.vg-ambient-backdrop {
+  background-color: #faf9f6;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(220, 208, 255, 0.42), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(184, 216, 242, 0.38), transparent 34%),
+    radial-gradient(circle at 52% 88%, rgba(255, 203, 175, 0.28), transparent 40%),
+    radial-gradient(circle at 82% 82%, rgba(188, 228, 203, 0.28), transparent 35%);
+}
+
+.vg-surface-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(30, 36, 48, 0.08);
+  box-shadow: 0 8px 30px -12px rgba(30, 36, 48, 0.08);
+}

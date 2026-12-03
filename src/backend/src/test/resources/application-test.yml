@@ -1,0 +1,12 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    validate-on-migrate: true
+
+logging:
+  level:
+    com.voiceguard: DEBUG
+    org.flywaydb: INFO

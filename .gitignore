@@ -1,0 +1,30 @@
+# Build artifacts
+target/
+src/backend/target/
+src/frontend/dist/
+src/frontend/node_modules/
+*.jar
+*.war
+*.ear
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & temporary benchmark outputs
+*.log
+logs/
+tmp/
+.k6-results/
+
+# Coverage & test reports
+coverage/
+jacoco/
