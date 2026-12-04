@@ -1,0 +1,14 @@
+<configuration>
+    <conversionRule conversionWord="redactedMsg"
+                    converterClass="com.voiceguard.common.RedactingMessageConverter"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [corr=%X{correlationId:-none}] %logger{36} - %redactedMsg%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

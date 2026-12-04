@@ -1,6 +1,9 @@
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  tomcat:
+    max-swallow-size: 5MB
+    max-http-form-post-size: 5MB
 
 spring:
   application:
@@ -51,3 +54,39 @@ logging:
     root: INFO
     com.voiceguard: INFO
     org.flywaydb: INFO
+
+voiceguard:
+  ingestion:
+    max-single-request-bytes: ${VOICEGUARD_MAX_SINGLE_REQUEST_BYTES:524288}
+    max-bulk-request-bytes: ${VOICEGUARD_MAX_BULK_REQUEST_BYTES:4194304}
+    max-default-request-bytes: ${VOICEGUARD_MAX_DEFAULT_REQUEST_BYTES:65536}
+  security:
+    jwt-secret: ${VOICEGUARD_JWT_SECRET:dev-only-jwt-signing-secret-change-in-production-32chars}
+    jwt-expiration-seconds: ${VOICEGUARD_JWT_EXPIRATION_SECONDS:3600}
+    cors-allowed-origins:
+      - ${VOICEGUARD_CORS_ALLOWED_ORIGIN:http://localhost:5173}
+    login-rate-limit:
+      enabled: ${VOICEGUARD_LOGIN_RATE_LIMIT_ENABLED:true}
+      max-attempts: ${VOICEGUARD_LOGIN_MAX_ATTEMPTS:5}
+      max-attempts-per-ip: ${VOICEGUARD_LOGIN_MAX_ATTEMPTS_PER_IP:15}
+      window-seconds: ${VOICEGUARD_LOGIN_WINDOW_SECONDS:300}
+      lockout-seconds: ${VOICEGUARD_LOGIN_LOCKOUT_SECONDS:300}
+      max-tracked-user-ip-entries: ${VOICEGUARD_LOGIN_MAX_TRACKED_USER_IP:10000}
+      max-tracked-ip-entries: ${VOICEGUARD_LOGIN_MAX_TRACKED_IP:5000}
+    seed:
+      enabled: ${VOICEGUARD_SEED_ENABLED:true}
+      admin:
+        username: ${VOICEGUARD_SEED_ADMIN_USERNAME:admin@voiceguard.local}
+        password: ${VOICEGUARD_SEED_ADMIN_PASSWORD:change_me_admin_dev}
+      reviewer:
+        username: ${VOICEGUARD_SEED_REVIEWER_USERNAME:reviewer@voiceguard.local}
+        password: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:change_me_reviewer_dev}
+      auditor:
+        username: ${VOICEGUARD_SEED_AUDITOR_USERNAME:auditor@voiceguard.local}
+        password: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:change_me_auditor_dev}
+      ingestion-client:
+        client-key-id: ${VOICEGUARD_SEED_INGESTION_CLIENT_ID:bfsi-voice-gateway-dev}
+        tenant-id: ${VOICEGUARD_SEED_INGESTION_TENANT_ID:yubi-bfsi-dev}
+        source-system: ${VOICEGUARD_SEED_INGESTION_SOURCE_SYSTEM:voice-gateway}
+        name: Seeded BFSI Voice Gateway
+        api-key: ${VOICEGUARD_SEED_INGESTION_API_KEY:vg_dev_ingest_key_change_me}

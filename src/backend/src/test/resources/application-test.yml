@@ -10,3 +10,37 @@ logging:
   level:
     com.voiceguard: DEBUG
     org.flywaydb: INFO
+
+voiceguard:
+  ingestion:
+    max-single-request-bytes: 524288
+    max-bulk-request-bytes: 4194304
+    max-default-request-bytes: 65536
+  security:
+    jwt-secret: test-only-jwt-signing-secret-with-at-least-32-bytes-length
+    jwt-expiration-seconds: 3600
+    login-rate-limit:
+      enabled: true
+      max-attempts: 5
+      max-attempts-per-ip: 15
+      window-seconds: 300
+      lockout-seconds: 300
+      max-tracked-user-ip-entries: 10000
+      max-tracked-ip-entries: 5000
+    seed:
+      enabled: true
+      admin:
+        username: admin@voiceguard.test
+        password: admin-test-password
+      reviewer:
+        username: reviewer@voiceguard.test
+        password: reviewer-test-password
+      auditor:
+        username: auditor@voiceguard.test
+        password: auditor-test-password
+      ingestion-client:
+        client-key-id: test-bfsi-gateway
+        tenant-id: yubi-bfsi-test
+        source-system: voice-gateway
+        name: Test BFSI Gateway
+        api-key: vg_test_ingest_api_key_001
