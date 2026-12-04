@@ -18,6 +18,8 @@ public class OutboxEventWriter {
 
     public static final String AGGREGATE_AUDIT_CALL = "AUDIT_CALL";
     public static final String EVENT_CALL_INGESTED = "CALL_INGESTED";
+    public static final String EVENT_CALL_RETRY = "CALL_RETRY_ENQUEUED";
+    public static final String EVENT_CALL_REQUEUED = "CALL_REQUEUED";
 
     private final OutboxEventRepository repository;
 
@@ -32,6 +34,38 @@ public class OutboxEventWriter {
             String sourceSystem,
             int processingGeneration
     ) {
+        return writeEvent(EVENT_CALL_INGESTED, callId, tenantId, sourceSystem, processingGeneration, Instant.now());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OutboxEventEntity writeCallRetry(
+            UUID callId,
+            String tenantId,
+            String sourceSystem,
+            int processingGeneration,
+            Instant nextAttemptAt
+    ) {
+        return writeEvent(EVENT_CALL_RETRY, callId, tenantId, sourceSystem, processingGeneration, nextAttemptAt);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OutboxEventEntity writeCallRequeued(
+            UUID callId,
+            String tenantId,
+            String sourceSystem,
+            int processingGeneration
+    ) {
+        return writeEvent(EVENT_CALL_REQUEUED, callId, tenantId, sourceSystem, processingGeneration, Instant.now());
+    }
+
+    private OutboxEventEntity writeEvent(
+            String eventType,
+            UUID callId,
+            String tenantId,
+            String sourceSystem,
+            int processingGeneration,
+            Instant nextAttemptAt
+    ) {
         Instant now = Instant.now();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("callId", callId.toString());
@@ -44,11 +78,11 @@ public class OutboxEventWriter {
                 UUID.randomUUID(),
                 AGGREGATE_AUDIT_CALL,
                 callId,
-                EVENT_CALL_INGESTED,
+                eventType,
                 payload,
                 OutboxStatus.PENDING,
                 0,
-                now,
+                nextAttemptAt,
                 now
         );
         return repository.save(event);

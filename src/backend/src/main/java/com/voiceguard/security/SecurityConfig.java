@@ -57,7 +57,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").hasAnyRole("ADMIN", "REVIEWER", "AUDITOR")
                         .requestMatchers(HttpMethod.POST, "/api/v1/calls", "/api/v1/calls/bulk").hasRole("INGESTION_CLIENT")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/calls/*/reprocess").hasAnyRole("ADMIN", "REVIEWER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/calls", "/api/v1/calls/**").hasAnyRole("ADMIN", "REVIEWER", "AUDITOR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/monitoring/dlq").hasAnyRole("ADMIN", "REVIEWER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/monitoring/dlq/*/requeue").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(eh -> eh

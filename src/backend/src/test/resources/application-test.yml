@@ -12,6 +12,17 @@ logging:
     org.flywaydb: INFO
 
 voiceguard:
+  worker:
+    scheduling-enabled: false
+    max-attempts: 3
+    initial-backoff-ms: 50
+    max-backoff-ms: 200
+    llm-timeout-ms: 50
+    max-processing-duration-ms: 100
+    lease-renew-interval-ms: 45
+    claim-idle-ms: 150
+    auto-claim-batch-size: 5
+    auto-claim-max-scan-pages: 25
   ingestion:
     max-single-request-bytes: 524288
     max-bulk-request-bytes: 4194304

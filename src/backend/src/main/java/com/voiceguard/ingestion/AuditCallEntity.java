@@ -1,5 +1,6 @@
 package com.voiceguard.ingestion;
 
+import com.voiceguard.worker.CallStateMachine;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -220,6 +221,81 @@ public class AuditCallEntity {
 
     public long getVersion() {
         return version;
+    }
+
+    public void markQueued() {
+        CallStateMachine.assertTransition(this.status, CallStatus.QUEUED);
+        this.status = CallStatus.QUEUED;
+        if (this.complianceOutcome == ComplianceOutcome.COMPLIANT) {
+            this.complianceOutcome = ComplianceOutcome.PENDING;
+        }
+    }
+
+    public void markProcessing(Instant startedAt) {
+        CallStateMachine.assertTransition(this.status, CallStatus.PROCESSING);
+        this.status = CallStatus.PROCESSING;
+        this.attemptCount += 1;
+        this.processingStartedAt = startedAt;
+    }
+
+    public void markCompleted(ComplianceOutcome outcome, Instant completedAt) {
+        if (outcome != ComplianceOutcome.COMPLIANT && outcome != ComplianceOutcome.NON_COMPLIANT) {
+            throw new IllegalArgumentException("COMPLETED status requires COMPLIANT or NON_COMPLIANT outcome, got: " + outcome);
+        }
+        CallStateMachine.assertTransition(this.status, CallStatus.COMPLETED);
+        this.status = CallStatus.COMPLETED;
+        this.complianceOutcome = outcome;
+        this.completedAt = completedAt;
+        this.lastErrorCode = null;
+        this.lastErrorMessage = null;
+    }
+
+    public void markNeedsHumanReview(ComplianceOutcome outcome, String errorCode, String errorMessage, Instant completedAt) {
+        if (outcome == ComplianceOutcome.COMPLIANT) {
+            throw new IllegalArgumentException("NEEDS_HUMAN_REVIEW status cannot be marked COMPLIANT");
+        }
+        CallStateMachine.assertTransition(this.status, CallStatus.NEEDS_HUMAN_REVIEW);
+        this.status = CallStatus.NEEDS_HUMAN_REVIEW;
+        this.complianceOutcome = outcome;
+        this.completedAt = completedAt;
+        this.lastErrorCode = errorCode;
+        this.lastErrorMessage = errorMessage;
+    }
+
+    public void markRetryScheduled(String errorCode, String errorMessage) {
+        CallStateMachine.assertTransition(this.status, CallStatus.RETRY_SCHEDULED);
+        this.status = CallStatus.RETRY_SCHEDULED;
+        if (this.complianceOutcome == ComplianceOutcome.COMPLIANT) {
+            this.complianceOutcome = ComplianceOutcome.PENDING;
+        }
+        this.lastErrorCode = errorCode;
+        this.lastErrorMessage = errorMessage;
+    }
+
+    public void markDeadLettered(String errorCode, String errorMessage) {
+        CallStateMachine.assertTransition(this.status, CallStatus.DEAD_LETTERED);
+        this.status = CallStatus.DEAD_LETTERED;
+        if (this.complianceOutcome == ComplianceOutcome.COMPLIANT) {
+            this.complianceOutcome = ComplianceOutcome.INDETERMINATE;
+        }
+        this.lastErrorCode = errorCode;
+        this.lastErrorMessage = errorMessage;
+    }
+
+    /**
+     * Requeues a call for manual DLQ recovery or manual reprocessing.
+     * Increments processingGeneration so stale Redis messages from older generations are ignored.
+     */
+    public void requeueForNextGeneration() {
+        CallStateMachine.assertTransition(this.status, CallStatus.QUEUED);
+        this.status = CallStatus.QUEUED;
+        this.complianceOutcome = ComplianceOutcome.PENDING;
+        this.processingGeneration += 1;
+        this.attemptCount = 0;
+        this.completedAt = null;
+        this.processingStartedAt = null;
+        this.lastErrorCode = null;
+        this.lastErrorMessage = null;
     }
 
     @Override

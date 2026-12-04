@@ -114,6 +114,17 @@ public class OutboxEventEntity {
         return publishedAt;
     }
 
+    public void markPublished(Instant now) {
+        this.status = OutboxStatus.PUBLISHED;
+        this.publishedAt = now;
+    }
+
+    public void scheduleRetry(Instant nextAttemptAt) {
+        this.retryCount += 1;
+        this.nextAttemptAt = nextAttemptAt;
+        this.status = OutboxStatus.PENDING;
+    }
+
     @Override
     public String toString() {
         return "OutboxEventEntity{id=" + id + ", aggregateType='" + aggregateType + "', aggregateId=" + aggregateId + ", eventType='" + eventType + "', status=" + status + "}";

@@ -10,6 +10,7 @@ import com.voiceguard.ingestion.dto.IngestCallResponse;
 import com.voiceguard.ingestion.dto.IngestCallResponse.IdempotencyStatus;
 import com.voiceguard.security.AuthenticatedUser;
 import com.voiceguard.security.IngestionClientPrincipal;
+import com.voiceguard.worker.CallReprocessService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,13 +32,16 @@ public class CallIngestionController {
 
     private final CallIngestionService ingestionService;
     private final CallQueryService queryService;
+    private final CallReprocessService reprocessService;
 
     public CallIngestionController(
             CallIngestionService ingestionService,
-            CallQueryService queryService
+            CallQueryService queryService,
+            CallReprocessService reprocessService
     ) {
         this.ingestionService = ingestionService;
         this.queryService = queryService;
+        this.reprocessService = reprocessService;
     }
 
     @PostMapping
@@ -77,5 +81,13 @@ public class CallIngestionController {
             @AuthenticationPrincipal AuthenticatedUser viewer
     ) {
         return queryService.getCallDetail(callId, includeRaw, viewer);
+    }
+
+    @PostMapping("/{callId}/reprocess")
+    public ResponseEntity<CallReprocessService.ReprocessResponse> reprocessCall(
+            @PathVariable UUID callId,
+            @AuthenticationPrincipal AuthenticatedUser actor
+    ) {
+        return ResponseEntity.accepted().body(reprocessService.reprocessCall(callId, actor));
     }
 }
