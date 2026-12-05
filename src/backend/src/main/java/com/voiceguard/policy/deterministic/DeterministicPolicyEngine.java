@@ -18,6 +18,10 @@ import java.util.regex.Pattern;
 @Component
 public class DeterministicPolicyEngine {
 
+    private static final Pattern CLAUSE_NEGATION_PATTERN = Pattern.compile(
+            "(?i)\\b(?:never|do\\s+not|don'?t|will\\s+not|won'?t|cannot|can't|not\\s+to|prohibited\\s+from)\\b"
+    );
+
     public DeterministicResult evaluate(List<CallTurnEntity> turns, PolicyBundleSnapshot bundle) {
         List<CandidateFinding> findings = new ArrayList<>();
         List<String> reviewNotes = new ArrayList<>();
@@ -59,14 +63,20 @@ public class DeterministicPolicyEngine {
                 .map(r -> Pattern.compile(r, Pattern.CASE_INSENSITIVE))
                 .toList();
 
+        boolean respectNegation = !Boolean.FALSE.equals(config.get("respectNegation"));
+
         for (CallTurnEntity turn : turns) {
             if (!policy.targetSpeaker().matches(turn.getSpeaker())) {
                 continue;
             }
             String text = turn.getRedactedText();
+            boolean matchedOnTurn = false;
             for (Pattern pattern : compiled) {
                 Matcher matcher = pattern.matcher(text);
-                if (matcher.find()) {
+                while (matcher.find()) {
+                    if (respectNegation && isNegatedInSameClause(text, matcher.start())) {
+                        continue;
+                    }
                     String matchedQuote = matcher.group();
                     findings.add(new CandidateFinding(
                             policy.code(),
@@ -83,10 +93,33 @@ public class DeterministicPolicyEngine {
                             matchedQuote
                     ));
                     // Emit at most one deterministic finding per (policy, turn) to avoid noisy duplicates on same turn
+                    matchedOnTurn = true;
+                    break;
+                }
+                if (matchedOnTurn) {
                     break;
                 }
             }
         }
+    }
+
+    private boolean isNegatedInSameClause(String text, int matchStart) {
+        if (matchStart <= 0) {
+            return false;
+        }
+        int windowStart = Math.max(0, matchStart - 36);
+        String prefix = text.substring(windowStart, matchStart);
+        // Stop at clause punctuation or contrasting conjunctions so prior sentences cannot negate a later violation
+        int lastBreak = -1;
+        for (int i = prefix.length() - 1; i >= 0; i--) {
+            char ch = prefix.charAt(i);
+            if (ch == ',' || ch == '.' || ch == ';' || ch == '!' || ch == '?' || ch == ':' || ch == '\n') {
+                lastBreak = i;
+                break;
+            }
+        }
+        String sameClausePrefix = lastBreak >= 0 ? prefix.substring(lastBreak + 1) : prefix;
+        return CLAUSE_NEGATION_PATTERN.matcher(sameClausePrefix).find();
     }
 
     private void evaluateRequiredOpeningDisclosure(

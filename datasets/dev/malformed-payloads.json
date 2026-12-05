@@ -1,0 +1,73 @@
+[
+  {
+    "caseName": "empty_turns_array",
+    "payload": {
+      "externalCallId": "malformed-001",
+      "agentId": "bfsi-agent-01",
+      "turns": []
+    }
+  },
+  {
+    "caseName": "blank_turn_text",
+    "payload": {
+      "externalCallId": "malformed-002",
+      "agentId": "bfsi-agent-01",
+      "turns": [
+        { "speaker": "AGENT", "text": "    ", "timestampMs": 0 }
+      ]
+    }
+  },
+  {
+    "caseName": "missing_external_call_id",
+    "payload": {
+      "externalCallId": "   ",
+      "agentId": "bfsi-agent-01",
+      "turns": [
+        { "speaker": "AGENT", "text": "Hello, this call is recorded.", "timestampMs": 0 }
+      ]
+    }
+  },
+  {
+    "caseName": "missing_agent_id",
+    "payload": {
+      "externalCallId": "malformed-004",
+      "agentId": "",
+      "turns": [
+        { "speaker": "AGENT", "text": "Hello, this call is recorded.", "timestampMs": 0 }
+      ]
+    }
+  },
+  {
+    "caseName": "negative_timestamp_ms",
+    "payload": {
+      "externalCallId": "malformed-005",
+      "agentId": "bfsi-agent-01",
+      "turns": [
+        { "speaker": "AGENT", "text": "Hello, this call is recorded.", "timestampMs": -50 }
+      ]
+    }
+  },
+  {
+    "caseName": "missing_speaker_enum",
+    "payload": {
+      "externalCallId": "malformed-006",
+      "agentId": "bfsi-agent-01",
+      "turns": [
+        { "text": "Hello, this call is recorded.", "timestampMs": 0 }
+      ]
+    }
+  },
+  {
+    "caseName": "disallowed_metadata_key_and_nested_object",
+    "payload": {
+      "externalCallId": "malformed-007",
+      "agentId": "bfsi-agent-01",
+      "metadata": {
+        "secretCustomerPan": { "nested": "ABCDE1234F" }
+      },
+      "turns": [
+        { "speaker": "AGENT", "text": "Hello, this call is recorded.", "timestampMs": 0 }
+      ]
+    }
+  }
+]
