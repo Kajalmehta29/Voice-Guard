@@ -12,6 +12,11 @@ logging:
     org.flywaydb: INFO
 
 voiceguard:
+  retention:
+    raw-transcript-retention-days: 30
+    purge-batch-size: 50
+    scheduling-enabled: false
+    purge-interval-ms: 3600000
   llm:
     provider: local-simulation
     evaluator-version: voiceguard-engine-1.0.0

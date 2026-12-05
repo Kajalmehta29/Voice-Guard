@@ -68,10 +68,14 @@ public class CallIngestionController {
 
     @GetMapping
     public PageResponse<CallSummaryDto> listCalls(
+            @RequestParam(required = false) CallStatus status,
+            @RequestParam(required = false) ComplianceOutcome outcome,
+            @RequestParam(required = false) UUID agentId,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return PageResponse.from(queryService.listCalls(page, size));
+        return PageResponse.from(queryService.listCalls(status, outcome, agentId, search, page, size));
     }
 
     @GetMapping("/{callId}")

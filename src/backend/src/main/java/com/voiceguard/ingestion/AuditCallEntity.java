@@ -298,6 +298,10 @@ public class AuditCallEntity {
         this.lastErrorMessage = null;
     }
 
+    public void markRawPurged(Instant purgedAt) {
+        this.rawPurgedAt = purgedAt;
+    }
+
     @Override
     public String toString() {
         return "AuditCallEntity{id=" + id + ", tenantId='" + tenantId + "', externalCallId='" + externalCallId
