@@ -56,6 +56,18 @@ logging:
     org.flywaydb: INFO
 
 voiceguard:
+  llm:
+    provider: ${VOICEGUARD_LLM_PROVIDER:local-simulation}
+    evaluator-version: ${VOICEGUARD_EVALUATOR_VERSION:voiceguard-engine-1.0.0}
+    timeout-ms: ${VOICEGUARD_LLM_TIMEOUT_MS:15000}
+    gemini:
+      base-url: ${VOICEGUARD_GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+      api-key: ${VOICEGUARD_GEMINI_API_KEY:}
+      model: ${VOICEGUARD_GEMINI_MODEL:gemini-2.0-flash}
+    openai-compatible:
+      base-url: ${VOICEGUARD_OPENAI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${VOICEGUARD_OPENAI_API_KEY:}
+      model: ${VOICEGUARD_OPENAI_MODEL:gpt-4o-mini}
   worker:
     stream-key: ${VOICEGUARD_REDIS_STREAM_KEY:voiceguard:audit:stream}
     dlq-stream-key: ${VOICEGUARD_REDIS_DLQ_STREAM_KEY:voiceguard:audit:dlq}

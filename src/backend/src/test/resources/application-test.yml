@@ -12,6 +12,10 @@ logging:
     org.flywaydb: INFO
 
 voiceguard:
+  llm:
+    provider: local-simulation
+    evaluator-version: voiceguard-engine-1.0.0
+    timeout-ms: 500
   worker:
     scheduling-enabled: false
     max-attempts: 3

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoiceGuardLlmAuditResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "policyCode",
+          "severity",
+          "evidenceType",
+          "evidenceTurnIndex",
+          "evidenceSpeaker",
+          "evidenceQuote",
+          "summary",
+          "explanation"
+        ],
+        "properties": {
+          "policyCode": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+          },
+          "evidenceType": {
+            "type": "string",
+            "enum": ["QUOTE_MATCH", "OMISSION"]
+          },
+          "evidenceTurnIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "evidenceSpeaker": {
+            "type": "string",
+            "enum": ["AGENT", "CUSTOMER", "SYSTEM"]
+          },
+          "evidenceQuote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rawModelScore": {
+            "type": ["number", "null"],
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        }
+      }
+    }
+  }
+}
