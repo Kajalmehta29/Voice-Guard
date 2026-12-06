@@ -32,6 +32,57 @@ services:
       timeout: 3s
       retries: 15
 
+  voiceguard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voiceguard-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-voiceguard}
+      POSTGRES_USER: ${POSTGRES_USER:-voiceguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voiceguard_dev_password_change_me}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      VOICEGUARD_JWT_SECRET: ${VOICEGUARD_JWT_SECRET:-dev-only-jwt-signing-secret-change-in-production-32chars}
+      VOICEGUARD_LLM_PROVIDER: ${VOICEGUARD_LLM_PROVIDER:-local-simulation}
+      VOICEGUARD_LLM_TIMEOUT_MS: ${VOICEGUARD_LLM_TIMEOUT_MS:-15000}
+      VOICEGUARD_GEMINI_API_KEY: ${VOICEGUARD_GEMINI_API_KEY:-}
+      VOICEGUARD_GEMINI_MODEL: ${VOICEGUARD_GEMINI_MODEL:-gemini-2.0-flash}
+      VOICEGUARD_OPENAI_BASE_URL: ${VOICEGUARD_OPENAI_BASE_URL:-https://api.openai.com/v1}
+      VOICEGUARD_OPENAI_API_KEY: ${VOICEGUARD_OPENAI_API_KEY:-}
+      VOICEGUARD_OPENAI_MODEL: ${VOICEGUARD_OPENAI_MODEL:-gpt-4o-mini}
+      VOICEGUARD_WORKER_SCHEDULING_ENABLED: "true"
+      VOICEGUARD_OUTBOX_POLL_MS: ${VOICEGUARD_OUTBOX_POLL_MS:-250}
+      VOICEGUARD_WORKER_POLL_MS: ${VOICEGUARD_WORKER_POLL_MS:-150}
+      VOICEGUARD_OUTBOX_BATCH_SIZE: ${VOICEGUARD_OUTBOX_BATCH_SIZE:-100}
+      VOICEGUARD_WORKER_BATCH_SIZE: ${VOICEGUARD_WORKER_BATCH_SIZE:-25}
+      VOICEGUARD_SEED_ENABLED: ${VOICEGUARD_SEED_ENABLED:-true}
+      VOICEGUARD_SEED_ADMIN_USERNAME: ${VOICEGUARD_SEED_ADMIN_USERNAME:-admin@voiceguard.local}
+      VOICEGUARD_SEED_ADMIN_PASSWORD: ${VOICEGUARD_SEED_ADMIN_PASSWORD:-change_me_admin_dev}
+      VOICEGUARD_SEED_REVIEWER_USERNAME: ${VOICEGUARD_SEED_REVIEWER_USERNAME:-reviewer@voiceguard.local}
+      VOICEGUARD_SEED_REVIEWER_PASSWORD: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:-change_me_reviewer_dev}
+      VOICEGUARD_SEED_AUDITOR_USERNAME: ${VOICEGUARD_SEED_AUDITOR_USERNAME:-auditor@voiceguard.local}
+      VOICEGUARD_SEED_AUDITOR_PASSWORD: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:-change_me_auditor_dev}
+      VOICEGUARD_SEED_INGESTION_API_KEY: ${VOICEGUARD_SEED_INGESTION_API_KEY:-vg_dev_ingest_key_change_me}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 15s
+      retries: 15
+
   k6:
     image: grafana/k6:0.55.0
     container_name: voiceguard-k6
@@ -39,9 +90,7 @@ services:
     volumes:
       - ./tests/load:/scripts:ro
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
+      voiceguard:
         condition: service_healthy
 
 volumes:

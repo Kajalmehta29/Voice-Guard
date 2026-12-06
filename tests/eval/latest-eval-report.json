@@ -1,86 +1,86 @@
 {
-  "generatedAt" : "2026-12-05T22:16:13.648906Z",
+  "generatedAt" : "2026-12-06T06:50:11.470809Z",
   "dataset" : "datasets/eval/bfsi-heldout-eval.json",
   "provider" : "local-simulation",
   "modelId" : "voiceguard-local-sim-v1",
   "totalCalls" : 24,
   "callMetrics" : {
-    "tn" : 8,
-    "tp" : 16,
-    "falsePositiveRate" : 0.0,
     "accuracy" : 1.0,
-    "fn" : 0,
-    "fp" : 0
+    "falsePositiveRate" : 0.0,
+    "tp" : 16,
+    "tn" : 8,
+    "fp" : 0,
+    "fn" : 0
   },
   "policyMetrics" : {
-    "tp" : 20,
-    "precision" : 1.0,
     "recall" : 1.0,
-    "f1" : 1.0,
+    "precision" : 1.0,
+    "tp" : 20,
+    "fp" : 0,
     "fn" : 0,
-    "fp" : 0
+    "f1" : 1.0
   },
   "criticalMetrics" : {
-    "tp" : 12,
     "total" : 12,
+    "tp" : 12,
     "criticalRecall" : 1.0
   },
   "perPolicy" : {
     "BFSI_LOAN_APPROVAL_GUARANTEE" : {
-      "tp" : 3,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 3,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_UNAUTHORIZED_CREDENTIAL_SOLICITATION" : {
-      "tp" : 4,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 4,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_UNAUTHORIZED_PII_DISCLOSURE" : {
-      "tp" : 2,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 2,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_COERCIVE_COLLECTIONS_LANGUAGE" : {
-      "tp" : 3,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 3,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_MISLEADING_INTEREST_RATE" : {
-      "tp" : 3,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 3,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_MISSING_RECORDING_DISCLOSURE" : {
-      "tp" : 2,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 2,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     },
     "BFSI_UNFAIR_PRESSURE_CONTEXTUAL" : {
-      "tp" : 3,
-      "precision" : 1.0,
       "recall" : 1.0,
-      "f1" : 1.0,
+      "precision" : 1.0,
+      "tp" : 3,
+      "fp" : 0,
       "fn" : 0,
-      "fp" : 0
+      "f1" : 1.0
     }
   },
   "mismatches" : [ ]
