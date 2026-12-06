@@ -7,6 +7,17 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'],
+            charts: ['recharts'],
+            motion: ['framer-motion'],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {
