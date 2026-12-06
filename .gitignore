@@ -28,3 +28,8 @@ tmp/
 # Coverage & test reports
 coverage/
 jacoco/
+
+# Python bytecode & ephemeral live eval outputs
+__pycache__/
+*.pyc
+tests/eval/live-eval-report.json

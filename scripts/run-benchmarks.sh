@@ -25,7 +25,7 @@ done
 
 RUN_ID="$(date +%s)"
 
-echo "==> [Benchmark 1/2] Running Dockerized k6 HTTP Ingestion Spike (50 RPS x 25s)..."
+echo "==> [Benchmark 1/2] Running Dockerized k6 Dynamic Ramping HTTP Ingestion (20->60->80->20 RPS x 25s)..."
 "${COMPOSE[@]}" --profile benchmark run --rm \
   -e BASE_URL=http://voiceguard:8080 \
   -e RUN_ID="${RUN_ID}" \

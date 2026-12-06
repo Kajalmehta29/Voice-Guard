@@ -1,47 +1,47 @@
-# VoiceGuard — Yubi Engineering Campus Challenge Submission
+**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
+**Candidate Name:** Kajal Mehta
+**Institution & Roll Identifier:** Vellore Institute Of Technology | 23BCE10234
+**GitHub Repository Link:** https://github.com/Kajalmehta29/Voice-Guard
+**Target Commit Hash:** [Exact Frozen Commit SHA]
 
-## 1. System Overview & Problem Framing
-VoiceGuard is an enterprise safety and compliance auditing platform for autonomous BFSI (Lending & Collections) AI voice agents, architected for **100,000 daily calls**. Rather than trusting an LLM with unconstrained compliance verdicts, VoiceGuard enforces a **deterministic-first hybrid engine** backed by transactional durability, strict evidence grounding, immutable audit trails, and role-based data governance.
+## 1. Problem Definition
+Autonomous BFSI (Lending & Collections) AI voice agents at **100,000 daily calls** risk unauthorized loan guarantees, OTP/PIN/CVV solicitation, PII exposure, coercive collections threats, misleading APR claims, and missing disclosures. Pure LLM judges fail at scale and under adversarial inputs—hallucinating quotes, misattributing customer speech to agents, succumbing to prompt injections, or defaulting compliant on timeouts. VoiceGuard enforces deterministic-first policy verification, transactional durability, strict evidence grounding, and immutable governance.
 
-## 2. Architecture & Data Flow
-VoiceGuard runs as a Java 21 / Spring Boot 3.4.5 backend with PostgreSQL 16.8 as the source of truth, Redis 7.4.2 Streams as an at-least-once work queue, and a React 18 / TypeScript pastel control room served directly from the unified Docker container (`http://localhost:8080`).
+## 2. Solution Approach with usecase
+**User Flow:**
+1. Gateways ingest calls (`POST /api/v1/calls`, `/bulk`) with `X-API-Key` and `Idempotency-Key`.
+2. VoiceGuard validates payloads, redacts PII (`redacted_text`), and commits `audit_calls`, `call_turns`, and a `PENDING` `outbox_events` row atomically (`202 Accepted`).
+3. Workers run 7 versioned BFSI rules deterministically first, then prompt-hardened contextual AI on redacted text, validating outputs via JSON Schema and verbatim offsets.
+4. Reviewers inspect grounded highlights, access audited raw transcripts (`?includeRaw=true`), and record immutable reviews; admins version policies, requeue DLQ jobs, and purge aged raw text.
 
-1. **Scoped Idempotent Ingestion (`POST /api/v1/calls`, `/bulk`)**: Authenticated via SHA-256 hashed `X-API-Key` (`tenant_id` + `source_system`), `Idempotency-Key`, request-size limits (`512KB`/`4MB`), and allowlisted metadata sanitization. One ACID transaction redacts PII (`redacted_text`), persists `audit_calls`/`call_turns`, and inserts a `PENDING` `outbox_events` row.
-2. **At-Least-Once Async Processing**: `OutboxRelayService` polls pending events with PostgreSQL `FOR UPDATE SKIP LOCKED` and publishes to Redis Streams. Workers consume via `XREADGROUP`, claim calls using optimistic-locked fencing tokens `(processingGeneration, attemptCount)`, renew PEL idle leases (`XCLAIM ... IDLE 0 JUSTID`), recover crashed workers via cursor-based `XAUTOCLAIM`, and strictly **commit to PostgreSQL before `XACK`**.
-3. **Human Review & Governance**: Pure completed-only metrics (`complianceRate = compliantCalls / completedCalls`, with `evaluationCoverage` reported separately), immutable `violation_reviews`, DLQ requeue, and configurable raw-transcript retention purging (`call_turns.raw_text = NULL` preserving redacted evidence).
+**Trade-Off Rationale:** Decoupling ingestion from AI evaluation via Outbox + Redis Streams trades ~150–400 ms async lag for zero dropped calls, burst absorption, and provider-outage resilience.
 
-## 3. Reliability, Durability & System Invariants
-All 10 invariants are enforced across Java services and PostgreSQL constraints/triggers (`V1__init_schema.sql`) and verified by dedicated Testcontainers suites (`com.voiceguard.invariants.*`):
-- **Idempotency & Concurrency**: Scoped unique indexes `(ingestion_client_id, idempotency_key)` and `(tenant_id, source_system, external_call_id)` survive 20-thread duplicate races with strictly 1 DB record.
-- **Durability & Crash Recovery**: Transactional outbox survives Redis outages; `XAUTOCLAIM` reclaims abandoned pending messages; commit-before-`XACK` prevents silent loss.
-- **State & Outcome Safety**: `CallStateMachine` + trigger `trg_audit_calls_status_transition` block illegal jumps; `chk_compliant_requires_completed` prevents non-`COMPLETED` calls from ever being marked `COMPLIANT`.
-- **Evidence Integrity & Immutability**: Composite FK `(call_id, evidence_turn_index, evidence_speaker) -> call_turns` prevents attributing customer turns to agents; `42501` triggers enforce append-only immutability on `audit_logs`, `violation_reviews`, and `policy_versions`.
+## 3. User Interface Design wherever applicable
+A React 18 / TypeScript pastel glass Control Room (`http://localhost:8080`) enforces RBAC (`ADMIN`, `REVIEWER`, `AUDITOR`) across: **Dashboard** (completed-only **Compliance Pulse** arc gauge, separate **Evaluation Coverage** bar, KPI sparklines, charts, live stream), **Calls & Ingestion Modal**, **Call Detail** (inline quote highlights, jump-to-turn, RBAC-locked raw toggle, execution snapshots), **Violations Workbench**, **Policies Manager**, **Monitoring & DLQ Ops**, and **Audit Logs**.
 
-## 4. AI Safety, Deterministic-First Evaluation & Governance
-- **Stage 1 (Deterministic First)**: Evaluates 7 versioned BFSI policies (loan guarantees, negation-safe OTP/PIN/CVV solicitation, unauthorized KYC/PII disclosure, coercive collections, misleading rates, missing recording/AI disclosure omissions) on `redactedText`.
-- **Stage 2 (Prompt-Hardened AI)**: `LlmEvaluatorPort` (`LocalSimulation`, `Gemini`, `OpenAiCompatible`) transmits only redacted turns inside per-request random-nonce `<transcript_data_NONCE>` boundaries.
-- **Strict Validation & Fail-Safe**: `AiOutputValidator` enforces Draft 2020-12 JSON Schema (`additionalProperties: false`) plus `EvidenceValidator` (policy membership, severity floor, verbatim substring, speaker match, SHA-256 fingerprint). Timeouts, 5xx errors, or malformed outputs preserve Stage 1 deterministic findings and route calls to `NEEDS_HUMAN_REVIEW` (`NON_COMPLIANT` or `INDETERMINATE`).
-- **RBAC & PII Protection**: `AUDITOR` is blocked (`403`) from `?includeRaw=true` and mutations; privileged raw reads log `RAW_TRANSCRIPT_ACCESSED`; stored failure reasons use sanitized error codes; login enforces atomic bounded rate limiting.
+## 4. System Architecture & Technical Approach
+**Formulation:** `complianceRate = compliantCalls / completedCalls` (`null` if `0`), never distorted by pending/review/DLQ calls; `evaluationCoverage = completedCalls / totalCalls` is separate. Finding idempotency uses `SHA-256(callId|policyCode|source|turnIndex|speaker|normalizedQuote)`. Worker fencing `(processingGeneration, attemptCount)` blocks stale overwrites.
 
-## 5. Evaluation Methodology & Empirical Accuracy
-Datasets are strictly synthetic and split between `datasets/dev` (16 calls + 7 malformed payloads) and held-out `datasets/eval/bfsi-heldout-eval.json` (24 unseen calls covering compliant controls, speaker decoys, multi-violations, and prompt injections).
-- **Automated Tests**: **91 / 91 passed** (`0` failures) across unit, integration, schema, all 10 invariant suites, and held-out eval; frontend has `0` TS errors and `0` npm vulnerabilities.
-- **Held-Out Evaluation (`local-simulation`, 24 calls)**: **Call Accuracy `100.0%`** (`TP=16, TN=8, FP=0, FN=0`), **FPR `0.0%`**, **Policy Precision `100.0%`**, **Recall `100.0%`**, **F1 `100.0%`**, **Critical-Violation Recall `100.0%`** (`12/12`).
+**Primitives:** Java 21 / Spring Boot 3.4.5, PostgreSQL 16.8 (`FOR UPDATE SKIP LOCKED`, composite FKs, `PERCENTILE_CONT`, PL/pgSQL triggers), Redis 7.4.2 Streams (`XREADGROUP`, cursor `XAUTOCLAIM`, `XCLAIM IDLE 0 JUSTID` lease renewal, commit-before-`XACK`), NetworkNT JSON Schema Draft 2020-12, and `LlmEvaluatorPort` (`LocalSimulation` compositional semantic-frame evaluator + live `Gemini` and `OpenAiCompatible` adapters).
 
-## 6. Performance & Resource Benchmarks (100k Calls/Day)
-Target reference: `100k calls/day` = `1.16 calls/sec` avg (`~15–20 calls/sec` peak). Measured via Dockerized `grafana/k6:0.55.0`:
-- **HTTP Ingestion Spike (`50 RPS × 25s`)**: **50.02 RPS** (`1,251/1,251` HTTP `202`, `0.00%` error), median `17.36 ms`, avg `36.28 ms`, **p95 `155.18 ms`**.
-- **E2E Pipeline Drain (`120`-call burst, `local-simulation`)**: 100% drained in `3,007 ms` (**39.91 calls/sec**); server execution avg `6.43 ms`, **p50 `4 ms`**, **p95 `18 ms`**, **p99 `47.7 ms`**.
-- **Container Footprint**: app `509.6 MiB` (`17.56%` CPU), Postgres `112.4 MiB`, Redis `14.34 MiB`.
+## 5. Invariants, Concurrency & Edge Conditions
+Ten invariants are enforced across Java and PostgreSQL (`V1__init_schema.sql`) and verified via Testcontainers (`com.voiceguard.invariants.*`): scoped idempotency surviving **20-thread duplicate races** (1 row); outbox Redis-outage survival + `XAUTOCLAIM` crash reclaim; critical deterministic findings preserved across AI timeouts/5xx/malformed JSON; composite FK `(call_id, evidence_turn_index, evidence_speaker)` blocking customer-to-agent attribution; `422` rejection + `chk_compliant_requires_completed`; zero duplicates across 3 reprocesses and duplicate deliveries; sanitized DLQ recovery; `42501` append-only triggers (`audit_logs`, `violation_reviews`, `policy_versions`); nonce-bounded prompt-injection defense; and DB state-transition triggers. Edge tests cover unseen paraphrases, negated warnings (*"never share your OTP"*), custom admin AI policies, body-size limits (`413`), and atomic login throttling (`429`).
 
-## 7. Tradeoffs, Limitations & Scaling Path
-- **Regex PII Redaction**: Fast for formatted Indian/BFSI identifiers, misses spoken digits and unstructured names; `PiiRedactor` is interface-abstracted for ML NER/DLP.
-- **External LLM Latency**: Live Gemini/OpenAI calls add ~500–2,500 ms/call; Redis Streams consumer groups scale workers horizontally without slowing ingestion.
-- **Beyond 100k/day**: Add worker replicas, time-partition `audit_calls`/`audit_logs`, use Postgres read replicas, and ship audit logs to external WORM storage for DBA-resistant tamper evidence.
+## 6. Empirical Benchmarks & Performance Metrics
+**Environment & Baseline:** Apple M2 (8 cores, 8 GiB RAM), Docker Desktop (3.83 GiB limit), Java 21, Postgres 16.8, Redis 7.4.2, `grafana/k6:0.55.0`. Baseline: 100k calls/day = `1.16/s` avg (`~15–20/s` peak); synthetic BFSI dev (16 calls + 7 malformed) and held-out eval (24 unseen calls), offline `voiceguard-semantic-frame-v2`.
+- **Tests:** **94/94 Maven tests passed**; frontend `0` TS errors, `0` npm vulnerabilities; `make run` runtime+E2E **`14s`**.
+- **Held-Out Eval (24 calls):** Accuracy **`100.0%`**, FPR **`0.0%`**, Policy P/R/F1 **`1.0000`**, Critical recall **`100.0%`** (`12/12`, `1.51s`).
+- **k6 Dynamic Ingestion (`20→60→80→20 RPS`, 25s):** **`54.84 RPS` avg / `80 RPS` peak** (`1,369/1,369` `202`, `0.00%` error), p50 **`6.74 ms`**, **p95 `21.11 ms`**.
+- **k6 E2E Drain (120 calls):** **`59.64 calls/sec`** (`2,012 ms`), server exec p50 **`3 ms`**, **p95 `13 ms`**, **p99 `34.2 ms`**.
+- **Resources:** app `519.5 MiB` (`6.33%` CPU), Postgres `109.2 MiB`, Redis `14.52 MiB`.
 
-## 8. How to Run & Verify (< 3 Minutes)
-```bash
-./scripts/run-e2e.sh                            # Full stack + E2E + 24-call eval (warm run: 34s)
-./scripts/run-benchmarks.sh                     # Dockerized k6 ingestion & E2E drain + docker stats
-./src/backend/mvnw -f src/backend/pom.xml test  # All 91 automated tests & 10 invariant suites
-```
+## 7. Trade-Off Analysis & Scalability Limits
+- **Trade-Offs:** Regex PII redaction is deterministic/low-latency but misses spoken digits/names (`PiiRedactor` supports ML NER/DLP); offline semantic-frame evaluation ensures reproducible `< 3 min` runs while live Gemini/OpenAI adds ~500–2,500 ms/call asynchronously.
+- **10× Scale (1M calls/day ≈ 11.6 avg / 150–200 peak RPS):** Bottlenecks hit single-node Postgres outbox polling, unpartitioned analytics scans, and single-JVM workers. **Remediation:** scale Redis consumer-group workers horizontally, range-partition `audit_calls`/`audit_logs`, add Postgres read replicas, and ship logs to WORM storage.
+
+## 8. AI Assistance Audit Log (Mandatory)
+**Tools Used:** Google Antigravity (Gemini) for scaffolding, Testcontainers tests, and refactoring.
+**AI Bugs Diagnosed & Fixed:**
+1. *Login Rate-Limit Race:* Initial `LoginRateLimiter` checked before incrementing and used an unbounded map—allowing parallel bypass/OOM. Fixed with atomic `tryAcquireAttempt` reservation + bounded lockout-preserving LRU.
+2. *Credential Negation False Positive:* Initial regex flagged *"Please never share your OTP"*. Fixed via clause-scoped negation (`isNegatedInSameClause`).
+3. *Crash-Recovery Lease Gap:* Initial recovery used `XPENDING`+`XCLAIM` without lease renewal. Replaced with cursor `XAUTOCLAIM` and `XCLAIM IDLE 0 JUSTID`.

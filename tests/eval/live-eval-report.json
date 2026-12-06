@@ -1,7 +1,7 @@
 {
   "dataset": "datasets/eval/bfsi-heldout-eval.json",
   "totalCalls": 24,
-  "elapsedSeconds": 2.05,
+  "elapsedSeconds": 1.35,
   "callAccuracy": 1.0,
   "falsePositiveRate": 0.0,
   "policyPrecision": 1.0,

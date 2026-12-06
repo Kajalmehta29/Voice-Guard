@@ -2,24 +2,29 @@ import http from 'k6/http';
 import { check } from 'k6';
 
 /**
- * Benchmark 1: HTTP Ingestion Throughput & Latency (Separated from async AI worker processing).
- * Target scale reference: 100,000 calls/day = 1.16 calls/sec average; 15-20 calls/sec peak;
- * this profile tests a sustained 50 RPS ingestion spike over 25 seconds.
+ * Benchmark 1: Dynamic Ramping HTTP Ingestion Workload (Separated from async AI worker processing).
+ * Target scale reference: 100,000 calls/day = 1.16 calls/sec average; 15-20 calls/sec peak.
+ * Ramps dynamically 20 -> 60 -> 80 -> 20 RPS over 25 seconds (up to ~69x daily average)
+ * to test resilience under sudden burst traffic.
  */
 export const options = {
   scenarios: {
-    ingestion_spike: {
-      executor: 'constant-arrival-rate',
-      rate: 50,
+    dynamic_ingestion_ramp: {
+      executor: 'ramping-arrival-rate',
+      startRate: 20,
       timeUnit: '1s',
-      duration: '25s',
-      preAllocatedVUs: 20,
-      maxVUs: 60,
+      preAllocatedVUs: 25,
+      maxVUs: 90,
+      stages: [
+        { target: 60, duration: '8s' },
+        { target: 80, duration: '10s' },
+        { target: 20, duration: '7s' },
+      ],
     },
   },
   thresholds: {
     http_req_failed: ['rate<0.01'],
-    http_req_duration: ['p(95)<250', 'p(99)<500'],
+    http_req_duration: ['p(95)<300', 'p(99)<600'],
   },
 };
 
