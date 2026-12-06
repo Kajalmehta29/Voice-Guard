@@ -2,7 +2,7 @@
 **Candidate Name:** Kajal Mehta
 **Institution & Roll Identifier:** Vellore Institute Of Technology | 23BCE10234
 **GitHub URL:** https://github.com/Kajalmehta29/Voice-Guard
-**Target Commit Hash:** [PENDING_FINAL_COMMIT_SHA]
+**Target Commit Hash:** bd321fb201e82bd8d13e1f04e466382983483148
 
 ## 1. Problem Definition
 Autonomous BFSI Lending and Collections voice agents at **100,000 daily calls** risk loan guarantees, credential solicitation (OTP, PIN, CVV), PII leaks, coercive threats, misleading APR claims, and omitted disclosures. Pure LLM judges fail at scale—hallucinating quotes, misattributing customer speech to agents, obeying prompt injections, or defaulting compliant on timeouts. VoiceGuard enforces deterministic-first verification, transactional durability, verbatim grounding, and immutable governance.
