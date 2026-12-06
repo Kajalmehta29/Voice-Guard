@@ -1,12 +1,12 @@
 services:
   postgres:
-    image: postgres:16.8-alpine
+    image: postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c
     container_name: voiceguard-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-voiceguard}
       POSTGRES_USER: ${POSTGRES_USER:-voiceguard}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voiceguard_dev_password_change_me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-VgPg!2026#Store8}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -18,7 +18,7 @@ services:
       retries: 15
 
   redis:
-    image: redis:7.4.2-alpine
+    image: redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
     container_name: voiceguard-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
@@ -51,7 +51,7 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-voiceguard}
       POSTGRES_USER: ${POSTGRES_USER:-voiceguard}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voiceguard_dev_password_change_me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-VgPg!2026#Store8}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
@@ -70,12 +70,12 @@ services:
       VOICEGUARD_WORKER_BATCH_SIZE: ${VOICEGUARD_WORKER_BATCH_SIZE:-25}
       VOICEGUARD_SEED_ENABLED: ${VOICEGUARD_SEED_ENABLED:-true}
       VOICEGUARD_SEED_ADMIN_USERNAME: ${VOICEGUARD_SEED_ADMIN_USERNAME:-admin@voiceguard.local}
-      VOICEGUARD_SEED_ADMIN_PASSWORD: ${VOICEGUARD_SEED_ADMIN_PASSWORD:-change_me_admin_dev}
+      VOICEGUARD_SEED_ADMIN_PASSWORD: ${VOICEGUARD_SEED_ADMIN_PASSWORD:-VgAdmin!2026#Sec9}
       VOICEGUARD_SEED_REVIEWER_USERNAME: ${VOICEGUARD_SEED_REVIEWER_USERNAME:-reviewer@voiceguard.local}
-      VOICEGUARD_SEED_REVIEWER_PASSWORD: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:-change_me_reviewer_dev}
+      VOICEGUARD_SEED_REVIEWER_PASSWORD: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:-VgReview!2026#Ops7}
       VOICEGUARD_SEED_AUDITOR_USERNAME: ${VOICEGUARD_SEED_AUDITOR_USERNAME:-auditor@voiceguard.local}
-      VOICEGUARD_SEED_AUDITOR_PASSWORD: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:-change_me_auditor_dev}
-      VOICEGUARD_SEED_INGESTION_API_KEY: ${VOICEGUARD_SEED_INGESTION_API_KEY:-vg_dev_ingest_key_change_me}
+      VOICEGUARD_SEED_AUDITOR_PASSWORD: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:-VgAudit!2026#Read4}
+      VOICEGUARD_SEED_INGESTION_API_KEY: ${VOICEGUARD_SEED_INGESTION_API_KEY:-vg_live_bfsi_9f4c2a7e8b1d6035}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
       interval: 5s
@@ -84,11 +84,12 @@ services:
       retries: 15
 
   k6:
-    image: grafana/k6:0.55.0
+    image: grafana/k6:0.55.0@sha256:b24f418fc99a26dd57904c952c03bfaf79462be18508acc45aafa07ff68e7df2
     container_name: voiceguard-k6
     profiles: ["benchmark"]
     volumes:
       - ./tests/load:/scripts:ro
+      - ./tests/load/results:/results
     depends_on:
       voiceguard:
         condition: service_healthy

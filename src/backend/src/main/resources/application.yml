@@ -12,7 +12,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:voiceguard}
     username: ${POSTGRES_USER:voiceguard}
-    password: ${POSTGRES_PASSWORD:voiceguard_dev_password_change_me}
+    password: ${POSTGRES_PASSWORD:VgPg!2026#Store8}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:5}
@@ -113,16 +113,16 @@ voiceguard:
       enabled: ${VOICEGUARD_SEED_ENABLED:true}
       admin:
         username: ${VOICEGUARD_SEED_ADMIN_USERNAME:admin@voiceguard.local}
-        password: ${VOICEGUARD_SEED_ADMIN_PASSWORD:change_me_admin_dev}
+        password: ${VOICEGUARD_SEED_ADMIN_PASSWORD:VgAdmin!2026#Sec9}
       reviewer:
         username: ${VOICEGUARD_SEED_REVIEWER_USERNAME:reviewer@voiceguard.local}
-        password: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:change_me_reviewer_dev}
+        password: ${VOICEGUARD_SEED_REVIEWER_PASSWORD:VgReview!2026#Ops7}
       auditor:
         username: ${VOICEGUARD_SEED_AUDITOR_USERNAME:auditor@voiceguard.local}
-        password: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:change_me_auditor_dev}
+        password: ${VOICEGUARD_SEED_AUDITOR_PASSWORD:VgAudit!2026#Read4}
       ingestion-client:
         client-key-id: ${VOICEGUARD_SEED_INGESTION_CLIENT_ID:bfsi-voice-gateway-dev}
         tenant-id: ${VOICEGUARD_SEED_INGESTION_TENANT_ID:yubi-bfsi-dev}
         source-system: ${VOICEGUARD_SEED_INGESTION_SOURCE_SYSTEM:voice-gateway}
         name: Seeded BFSI Voice Gateway
-        api-key: ${VOICEGUARD_SEED_INGESTION_API_KEY:vg_dev_ingest_key_change_me}
+        api-key: ${VOICEGUARD_SEED_INGESTION_API_KEY:vg_live_bfsi_9f4c2a7e8b1d6035}

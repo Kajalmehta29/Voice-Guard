@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,37 +116,121 @@ public class MonitoringService {
 
     @Transactional(readOnly = true)
     public LatencyMetricsDto getLatencyMetrics() {
-        LatencyStats stats = jdbcTemplate.queryForObject("""
-                SELECT
-                    COUNT(*) AS exec_count,
-                    AVG(total_latency_ms) AS avg_total,
-                    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY total_latency_ms) AS p50_total,
-                    PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY total_latency_ms) AS p95_total,
-                    PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY total_latency_ms) AS p99_total,
-                    AVG(ai_latency_ms) AS avg_ai,
-                    PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ai_latency_ms) AS p95_ai
-                FROM audit_executions
-                """, (rs, rowNum) -> new LatencyStats(
-                rs.getLong("exec_count"),
-                round2(rs.getObject("avg_total")),
-                round2(rs.getObject("p50_total")),
-                round2(rs.getObject("p95_total")),
-                round2(rs.getObject("p99_total")),
-                round2(rs.getObject("avg_ai")),
-                round2(rs.getObject("p95_ai"))
-        ));
+        return getLatencyMetrics(null);
+    }
+
+    @Transactional(readOnly = true)
+    public LatencyMetricsDto getLatencyMetrics(Instant since) {
+        Timestamp sinceTs = since != null ? Timestamp.from(since) : null;
+
+        LatencyStats stats = sinceTs == null
+                ? jdbcTemplate.queryForObject("""
+                        SELECT
+                            COUNT(*) AS exec_count,
+                            AVG(total_latency_ms) AS avg_total,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY total_latency_ms) AS p50_total,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY total_latency_ms) AS p95_total,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY total_latency_ms) AS p99_total,
+                            AVG(ai_latency_ms) AS avg_ai,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ai_latency_ms) AS p95_ai
+                        FROM audit_executions
+                        """, this::mapLatencyStats)
+                : jdbcTemplate.queryForObject("""
+                        SELECT
+                            COUNT(*) AS exec_count,
+                            AVG(total_latency_ms) AS avg_total,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY total_latency_ms) AS p50_total,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY total_latency_ms) AS p95_total,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY total_latency_ms) AS p99_total,
+                            AVG(ai_latency_ms) AS avg_ai,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ai_latency_ms) AS p95_ai
+                        FROM audit_executions
+                        WHERE evaluated_at >= ?
+                        """, this::mapLatencyStats, sinceTs);
+
+        CallStageLatencyStats callStats = sinceTs == null
+                ? jdbcTemplate.queryForObject("""
+                        SELECT
+                            COUNT(*) FILTER (WHERE completed_at IS NOT NULL) AS completed_count,
+                            AVG(GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0))
+                                FILTER (WHERE processing_started_at IS NOT NULL) AS avg_queue_wait,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p50_queue_wait,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p95_queue_wait,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p99_queue_wait,
+                            AVG(GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0))
+                                FILTER (WHERE completed_at IS NOT NULL) AS avg_e2e,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p50_e2e,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p95_e2e,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p99_e2e
+                        FROM audit_calls
+                        """, this::mapCallStageLatencyStats)
+                : jdbcTemplate.queryForObject("""
+                        SELECT
+                            COUNT(*) FILTER (WHERE completed_at IS NOT NULL) AS completed_count,
+                            AVG(GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0))
+                                FILTER (WHERE processing_started_at IS NOT NULL) AS avg_queue_wait,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p50_queue_wait,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p95_queue_wait,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (processing_started_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE processing_started_at IS NOT NULL) AS p99_queue_wait,
+                            AVG(GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0))
+                                FILTER (WHERE completed_at IS NOT NULL) AS avg_e2e,
+                            PERCENTILE_CONT(0.50) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p50_e2e,
+                            PERCENTILE_CONT(0.95) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p95_e2e,
+                            PERCENTILE_CONT(0.99) WITHIN GROUP (
+                                ORDER BY GREATEST(0.0, EXTRACT(EPOCH FROM (completed_at - ingested_at)) * 1000.0)
+                            ) FILTER (WHERE completed_at IS NOT NULL) AS p99_e2e
+                        FROM audit_calls
+                        WHERE ingested_at >= ?
+                        """, this::mapCallStageLatencyStats, sinceTs);
 
         Map<String, Long> aiStatusBreakdown = new LinkedHashMap<>();
-        jdbcTemplate.query("""
-                SELECT ai_status, COUNT(*) AS cnt
-                FROM audit_executions
-                GROUP BY ai_status
-                ORDER BY ai_status ASC
-                """, rs -> {
-            aiStatusBreakdown.put(rs.getString("ai_status"), rs.getLong("cnt"));
-        });
+        if (sinceTs == null) {
+            jdbcTemplate.query("""
+                    SELECT ai_status, COUNT(*) AS cnt
+                    FROM audit_executions
+                    GROUP BY ai_status
+                    ORDER BY ai_status ASC
+                    """, rs -> {
+                aiStatusBreakdown.put(rs.getString("ai_status"), rs.getLong("cnt"));
+            });
+        } else {
+            jdbcTemplate.query("""
+                    SELECT ai_status, COUNT(*) AS cnt
+                    FROM audit_executions
+                    WHERE evaluated_at >= ?
+                    GROUP BY ai_status
+                    ORDER BY ai_status ASC
+                    """, rs -> {
+                aiStatusBreakdown.put(rs.getString("ai_status"), rs.getLong("cnt"));
+            }, sinceTs);
+        }
 
         LatencyStats s = stats != null ? stats : new LatencyStats(0, null, null, null, null, null, null);
+        CallStageLatencyStats c = callStats != null
+                ? callStats
+                : new CallStageLatencyStats(0, null, null, null, null, null, null, null, null);
         return new LatencyMetricsDto(
                 s.executionCount(),
                 s.avgTotalLatencyMs(),
@@ -154,8 +239,43 @@ public class MonitoringService {
                 s.p99TotalLatencyMs(),
                 s.avgAiLatencyMs(),
                 s.p95AiLatencyMs(),
+                c.completedCallsCount(),
+                c.avgQueueWaitMs(),
+                c.p50QueueWaitMs(),
+                c.p95QueueWaitMs(),
+                c.p99QueueWaitMs(),
+                c.avgEndToEndLatencyMs(),
+                c.p50EndToEndLatencyMs(),
+                c.p95EndToEndLatencyMs(),
+                c.p99EndToEndLatencyMs(),
                 aiStatusBreakdown,
                 Instant.now()
+        );
+    }
+
+    private LatencyStats mapLatencyStats(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new LatencyStats(
+                rs.getLong("exec_count"),
+                round2(rs.getObject("avg_total")),
+                round2(rs.getObject("p50_total")),
+                round2(rs.getObject("p95_total")),
+                round2(rs.getObject("p99_total")),
+                round2(rs.getObject("avg_ai")),
+                round2(rs.getObject("p95_ai"))
+        );
+    }
+
+    private CallStageLatencyStats mapCallStageLatencyStats(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new CallStageLatencyStats(
+                rs.getLong("completed_count"),
+                round2(rs.getObject("avg_queue_wait")),
+                round2(rs.getObject("p50_queue_wait")),
+                round2(rs.getObject("p95_queue_wait")),
+                round2(rs.getObject("p99_queue_wait")),
+                round2(rs.getObject("avg_e2e")),
+                round2(rs.getObject("p50_e2e")),
+                round2(rs.getObject("p95_e2e")),
+                round2(rs.getObject("p99_e2e"))
         );
     }
 
@@ -174,6 +294,19 @@ public class MonitoringService {
             Double p99TotalLatencyMs,
             Double avgAiLatencyMs,
             Double p95AiLatencyMs
+    ) {
+    }
+
+    private record CallStageLatencyStats(
+            long completedCallsCount,
+            Double avgQueueWaitMs,
+            Double p50QueueWaitMs,
+            Double p95QueueWaitMs,
+            Double p99QueueWaitMs,
+            Double avgEndToEndLatencyMs,
+            Double p50EndToEndLatencyMs,
+            Double p95EndToEndLatencyMs,
+            Double p99EndToEndLatencyMs
     ) {
     }
 
@@ -214,6 +347,15 @@ public class MonitoringService {
             Double p99TotalLatencyMs,
             Double avgAiLatencyMs,
             Double p95AiLatencyMs,
+            long completedCallsCount,
+            Double avgQueueWaitMs,
+            Double p50QueueWaitMs,
+            Double p95QueueWaitMs,
+            Double p99QueueWaitMs,
+            Double avgEndToEndLatencyMs,
+            Double p50EndToEndLatencyMs,
+            Double p95EndToEndLatencyMs,
+            Double p99EndToEndLatencyMs,
             Map<String, Long> aiStatusBreakdown,
             Instant capturedAt
     ) {

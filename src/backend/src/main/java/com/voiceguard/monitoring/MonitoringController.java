@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -37,8 +38,10 @@ public class MonitoringController {
     }
 
     @GetMapping("/latency")
-    public MonitoringService.LatencyMetricsDto getLatencyMetrics() {
-        return monitoringService.getLatencyMetrics();
+    public MonitoringService.LatencyMetricsDto getLatencyMetrics(
+            @RequestParam(required = false) Instant since
+    ) {
+        return monitoringService.getLatencyMetrics(since);
     }
 
     @PostMapping("/retention/purge")

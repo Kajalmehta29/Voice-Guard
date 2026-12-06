@@ -1,10 +1,10 @@
 .PHONY: run test bench down clean
 
-# One-command end-to-end build, startup, functional E2E, and 24-call held-out BFSI evaluation (< 3 min)
+# One-command end-to-end build, startup, functional E2E, and 60-call held-out BFSI evaluation (< 3 min)
 run:
 	./scripts/run-e2e.sh
 
-# Full automated backend suite (94 tests: unit, integration, Flyway schema, 10 invariants, held-out eval) + frontend checks
+# Full automated backend suite (unit, integration, Flyway schema, 10 invariants, 60-call held-out eval) + frontend checks
 test:
 	./src/backend/mvnw -f src/backend/pom.xml test
 	npm --prefix src/frontend run typecheck

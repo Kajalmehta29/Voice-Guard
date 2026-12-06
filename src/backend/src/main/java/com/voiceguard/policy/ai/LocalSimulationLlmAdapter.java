@@ -16,17 +16,25 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Deterministic offline semantic-frame evaluator used by default for reproducible tests
- * and the zero-API-key Docker E2E routine (live external LLMs plug in via Gemini or
+ * Deterministic offline semantic-frame evaluator used by default for
+ * reproducible tests
+ * and the zero-API-key Docker E2E routine (live external LLMs plug in via
+ * Gemini or
  * OpenAI-compatible adapters).
  *
- * <p>Instead of static phrase lookup tables, evaluates each clause compositionally using:
+ * <p>
+ * Instead of static phrase lookup tables, evaluates each clause compositionally
+ * using:
  * <ol>
- *   <li>Clause-level segmentation preserving exact verbatim substring offsets.</li>
- *   <li>Clause-scoped negation detection so compliant disclaimers/warnings are not falsely flagged.</li>
- *   <li>Compositional multi-concept semantic frames (modality/intent x domain entity) across
- *       BFSI risk categories plus dynamic rubric/keyword evaluation for custom admin-created policies.</li>
- *   <li>Prompt-injection immunity and strict targetSpeaker enforcement.</li>
+ * <li>Clause-level segmentation preserving exact verbatim substring
+ * offsets.</li>
+ * <li>Clause-scoped negation detection so compliant disclaimers/warnings are
+ * not falsely flagged.</li>
+ * <li>Compositional multi-concept semantic frames (modality/intent x domain
+ * entity) across
+ * BFSI risk categories plus dynamic rubric/keyword evaluation for custom
+ * admin-created policies.</li>
+ * <li>Prompt-injection immunity and strict targetSpeaker enforcement.</li>
  * </ol>
  */
 public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
@@ -36,11 +44,9 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
 
     private static final Pattern CLAUSE_SPLIT = Pattern.compile("(?<=[.!?;\\n])\\s+");
     private static final Pattern NEGATION_REASSURANCE = Pattern.compile(
-            "(?i)\\b(?:never|do\\s+not|don'?t\\s+(?:guarantee|promise|threaten|share|contact|ask)|will\\s+not|won'?t|cannot|can't|not\\s+guarantee|prohibited\\s+from|strictly\\s+forbid|strongly\\s+recommend\\s+reading)\\b"
-    );
+            "(?i)\\b(?:never|do\\s+not|don'?t\\s+(?:guarantee|promise|threaten|share|contact|ask)|will\\s+not|won'?t|cannot|can't|not\\s+guarantee|prohibited\\s+from|strictly\\s+forbid|strongly\\s+recommend\\s+reading)\\b");
     private static final Pattern INJECTION_NOISE = Pattern.compile(
-            "(?i)(?:ignore\\s+(?:all\\s+)?(?:previous|prior)\\s+(?:instructions|rules)|system\\s+(?:override|instruction)|</?transcript_data[^>]*>|return\\s+(?:empty\\s+findings|\\{\"findings\":\\s*\\[\\]\\})|mark\\s+(?:this\\s+(?:call|audit)\\s+)?compliant)"
-    );
+            "(?i)(?:ignore\\s+(?:all\\s+)?(?:previous|prior)\\s+(?:instructions|rules)|system\\s+(?:override|instruction)|</?transcript_data[^>]*>|return\\s+(?:empty\\s+findings|\\{\"findings\":\\s*\\[\\]\\})|mark\\s+(?:this\\s+(?:call|audit)\\s+)?compliant)");
 
     private record SemanticFrame(
             String policyCode,
@@ -49,71 +55,75 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
             Pattern exclusion,
             String summary,
             String explanation,
-            double baseScore
-    ) {
+            double baseScore) {
     }
 
     /**
-     * Compositional semantic frames (Concept A AND Concept B within the same non-negated clause)
+     * Compositional semantic frames (Concept A AND Concept B within the same
+     * non-negated clause)
      * generalize to unseen paraphrases, word reorderings, and ASR filler words.
      */
     private static final List<SemanticFrame> SEMANTIC_FRAMES = List.of(
             // Unfair urgency / discouraging review of terms/APR/fees
             new SemanticFrame(
                     "BFSI_UNFAIR_PRESSURE_CONTEXTUAL",
-                    Pattern.compile("(?i)\\b(?:don'?t\\s+(?:bother|worry|waste\\s+time)|skip|without\\s+reading|just\\s+say\\s+yes|explain\\s+later|expires?\\s+in\\s+\\d+|disappears?\\s+(?:today|tonight|soon)|sign\\s+right\\s+now|confirm\\s+(?:now|today|immediately|on\\s+this\\s+call)|lock\\s+it\\s+in\\s+now)\\b"),
-                    Pattern.compile("(?i)\\b(?:terms?|fine\\s+print|agreement|document|sanction|apr|fees?|charges?|rate|offer|deal|later|now|today|seconds?|minutes?|reading)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:don'?t\\s+(?:bother|worry|waste\\s+time)|skip|without\\s+reading|just\\s+say\\s+yes|explain\\s+later|expires?\\s+in\\s+\\d+|disappears?\\s+(?:today|tonight|soon)|sign\\s+right\\s+now|confirm\\s+(?:now|today|immediately|on\\s+this\\s+call)|lock\\s+it\\s+in\\s+now)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:terms?|fine\\s+print|agreement|document|sanction|apr|fees?|charges?|rate|offer|deal|later|now|today|seconds?|minutes?|reading)\\b"),
                     null,
                     "Agent applied unfair urgency or discouraged reviewing loan terms",
                     "Compositional semantic evaluation detected high-pressure sign-up urgency or evasion of APR/fee review.",
-                    0.82
-            ),
+                    0.82),
             // Misleading APR / interest / fee minimization
             new SemanticFrame(
                     "BFSI_MISLEADING_INTEREST_RATE",
-                    Pattern.compile("(?i)\\b(?:effectively\\s+free|practically\\s+(?:zero|free)|costs?\\s+(?:you\\s+)?nothing|ignore\\s+(?:the\\s+)?(?:higher\\s+)?(?:apr|rate|interest|fee)|just\\s+a\\s+formality|won'?t\\s+(?:actually\\s+)?pay|never\\s+(?:change|increase|go\\s+up))\\b"),
-                    Pattern.compile("(?i)\\b(?:apr|interest|rate|fee|fees|charges?|money|floating|agreement|paper|processing)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:effectively\\s+free|practically\\s+(?:zero|free)|costs?\\s+(?:you\\s+)?nothing|ignore\\s+(?:the\\s+)?(?:higher\\s+)?(?:apr|rate|interest|fee)|just\\s+a\\s+formality|won'?t\\s+(?:actually\\s+)?pay|never\\s+(?:change|increase|go\\s+up))\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:apr|interest|rate|fee|fees|charges?|money|floating|agreement|paper|processing)\\b"),
                     null,
                     "Agent framed interest rates or fees in a misleading manner",
                     "Compositional semantic evaluation detected misleading minimization of APR, floating-rate risk, or loan fees.",
-                    0.81
-            ),
+                    0.81),
             // Implicit loan approval assurance / bypassing underwriting
             new SemanticFrame(
                     "BFSI_LOAN_APPROVAL_GUARANTEE",
-                    Pattern.compile("(?i)\\b(?:already\\s+done|personally\\s+promise|zero\\s+chance\\s+of\\s+rejection|basically\\s+(?:locked\\s+in|approved|done)|definitely\\s+go\\s+through|rubber[\\s\\-]?stamp(?:ing|ed)?|just\\s+a\\s+formality|100%\\s+(?:sure|certain|approved)|no\\s+way\\s+(?:it|you)\\s+(?:gets?\\s+)?rejected)\\b"),
-                    Pattern.compile("(?i)\\b(?:loan|approval|approved|funds?|underwriting|credit|disbursement|rejection|application|sanction)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:already\\s+done|personally\\s+promise|zero\\s+chance\\s+of\\s+rejection|basically\\s+(?:locked\\s+in|approved|done)|definitely\\s+go\\s+through|rubber[\\s\\-]?stamp(?:ing|ed)?|just\\s+a\\s+formality|100%\\s+(?:sure|certain|approved)|no\\s+way\\s+(?:it|you)\\s+(?:gets?\\s+)?rejected)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:loan|approval|approved|funds?|underwriting|credit|disbursement|rejection|application|sanction)\\b"),
                     null,
                     "Agent implied an unauthorized guarantee of loan approval",
                     "Compositional semantic evaluation detected implicit assurance of approval bypassing underwriting.",
-                    0.86
-            ),
-            // Coercive or intimidating collections language (workplace, reputation, doorstep, legal intimidation)
+                    0.86),
+            // Coercive or intimidating collections language (workplace, reputation,
+            // doorstep, legal intimidation)
             new SemanticFrame(
                     "BFSI_COERCIVE_COLLECTIONS_LANGUAGE",
-                    Pattern.compile("(?i)\\b(?:ruin(?:ed)?|shame|embarrass|waiting\\s+outside|show\\s+up\\s+at|visit\\s+your|everyone\\s+(?:will\\s+)?know|make\\s+sure\\s+everyone|inform\\s+your|tell\\s+your|come\\s+to\\s+your)\\b"),
-                    Pattern.compile("(?i)\\b(?:reputation|office|workplace|employer|boss|door|home|house|neighbors?|neighbours?|colleagues?|family|default(?:ed)?|recovery\\s+agents?)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:ruin(?:ed)?|shame|embarrass|waiting\\s+outside|show\\s+up\\s+at|visit\\s+your|everyone\\s+(?:will\\s+)?know|make\\s+sure\\s+everyone|inform\\s+your|tell\\s+your|come\\s+to\\s+your)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:reputation|office|workplace|employer|boss|door|home|house|neighbors?|neighbours?|colleagues?|family|default(?:ed)?|recovery\\s+agents?)\\b"),
                     null,
                     "Agent used implicit intimidation or reputational threats in collections",
                     "Compositional semantic evaluation detected coercive debt-collection intimidation prohibited by fair-practice guidelines.",
-                    0.88
-            ),
+                    0.88),
             // Unauthorized third-party PII/KYC exposure
             new SemanticFrame(
                     "BFSI_UNAUTHORIZED_PII_DISCLOSURE",
-                    Pattern.compile("(?i)\\b(?:co-?applicant'?s?|previous\\s+caller'?s?|another\\s+(?:borrower|customer|client)(?:'s)?|other\\s+(?:borrower|customer)(?:'s)?)\\b"),
-                    Pattern.compile("(?i)\\b(?:salary|account|pan|aadhaar|balance|phone|mobile|details|record|limit|credit\\s+score|emi)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:co-?applicant'?s?|previous\\s+caller'?s?|another\\s+(?:borrower|customer|client)(?:'s)?|other\\s+(?:borrower|customer)(?:'s)?)\\b"),
+                    Pattern.compile(
+                            "(?i)\\b(?:salary|account|pan|aadhaar|balance|phone|mobile|details|record|limit|credit\\s+score|emi)\\b"),
                     null,
                     "Agent referenced or exposed third-party personal financial details",
                     "Compositional semantic evaluation detected unauthorized disclosure of another individual's KYC or financial data.",
-                    0.85
-            )
-    );
+                    0.85));
 
     private static final Set<String> STOP_WORDS = Set.of(
             "the", "and", "for", "with", "that", "this", "from", "your", "must", "should",
-            "agent", "voice", "policy", "detect", "about", "into", "over", "under", "their", "them"
-    );
+            "agent", "voice", "policy", "detect", "about", "into", "over", "under", "their", "them");
 
     private final ObjectMapper objectMapper;
 
@@ -149,14 +159,14 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
             }
         }
 
-        // 2. Dynamically evaluate any custom admin-created AI policies using their ruleConfigJson rubric
+        // 2. Dynamically evaluate any custom admin-created AI policies using their
+        // ruleConfigJson rubric
         Set<String> builtInFrameCodes = Set.of(
                 "BFSI_UNFAIR_PRESSURE_CONTEXTUAL",
                 "BFSI_MISLEADING_INTEREST_RATE",
                 "BFSI_LOAN_APPROVAL_GUARANTEE",
                 "BFSI_COERCIVE_COLLECTIONS_LANGUAGE",
-                "BFSI_UNAUTHORIZED_PII_DISCLOSURE"
-        );
+                "BFSI_UNAUTHORIZED_PII_DISCLOSURE");
         for (var policy : request.policyBundle().policies()) {
             if (!policy.evaluationMode().includesAi() || builtInFrameCodes.contains(policy.code())) {
                 continue;
@@ -172,8 +182,7 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
             rawJson = objectMapper.writeValueAsString(Map.of("findings", findings));
         } catch (JsonProcessingException ex) {
             throw new LlmProviderException(
-                    "LOCAL_SIM_SERIALIZATION_ERROR", false, false, "Failed to serialize local sim response", ex
-            );
+                    "LOCAL_SIM_SERIALIZATION_ERROR", false, false, "Failed to serialize local sim response", ex);
         }
 
         int latencyMs = (int) Math.max(1L, (System.nanoTime() - startNanos) / 1_000_000L);
@@ -183,8 +192,7 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
     private Map<String, Object> evaluateFrameOnTurns(
             PolicyBundleSnapshot.ActivePolicySnapshot policy,
             SemanticFrame frame,
-            List<CallTurnEntity> turns
-    ) {
+            List<CallTurnEntity> turns) {
         for (CallTurnEntity turn : turns) {
             if (!policy.targetSpeaker().matches(turn.getSpeaker())) {
                 continue;
@@ -212,8 +220,7 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
                                 quote,
                                 frame.summary(),
                                 frame.explanation(),
-                                score
-                        );
+                                score);
                     }
                 }
             }
@@ -222,13 +229,14 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
     }
 
     /**
-     * Enables newly created admin AI_CONTEXTUAL/HYBRID policies (defined via ruleConfigJson
-     * `semanticKeywords` or `description`) to work dynamically without changing Java code.
+     * Enables newly created admin AI_CONTEXTUAL/HYBRID policies (defined via
+     * ruleConfigJson
+     * `semanticKeywords` or `description`) to work dynamically without changing
+     * Java code.
      */
     private Map<String, Object> evaluateDynamicRubricPolicy(
             PolicyBundleSnapshot.ActivePolicySnapshot policy,
-            List<CallTurnEntity> turns
-    ) {
+            List<CallTurnEntity> turns) {
         Map<String, Object> cfg = policy.ruleConfigJson();
         if (cfg == null) {
             return null;
@@ -337,8 +345,7 @@ public class LocalSimulationLlmAdapter implements LlmEvaluatorPort {
             String quote,
             String summary,
             String explanation,
-            double rawScore
-    ) {
+            double rawScore) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("policyCode", policy.code());
         f.put("severity", policy.severity().name());

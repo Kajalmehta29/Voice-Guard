@@ -43,7 +43,7 @@ def login(base: str, username: str, password: str) -> str:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://localhost:8080")
-    parser.add_argument("--api-key", default="vg_dev_ingest_key_change_me")
+    parser.add_argument("--api-key", default="vg_live_bfsi_9f4c2a7e8b1d6035")
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
 
@@ -55,9 +55,9 @@ def main():
     print("[E2E] 1/7 Unified frontend SPA + /actuator/health UP")
 
     # 2. Authenticate all 3 RBAC roles
-    admin_jwt = login(base, "admin@voiceguard.local", "change_me_admin_dev")
-    reviewer_jwt = login(base, "reviewer@voiceguard.local", "change_me_reviewer_dev")
-    auditor_jwt = login(base, "auditor@voiceguard.local", "change_me_auditor_dev")
+    admin_jwt = login(base, "admin@voiceguard.local", "VgAdmin!2026#Sec9")
+    reviewer_jwt = login(base, "reviewer@voiceguard.local", "VgReview!2026#Ops7")
+    auditor_jwt = login(base, "auditor@voiceguard.local", "VgAudit!2026#Read4")
     admin_h = {"Authorization": f"Bearer {admin_jwt}"}
     reviewer_h = {"Authorization": f"Bearer {reviewer_jwt}"}
     auditor_h = {"Authorization": f"Bearer {auditor_jwt}"}

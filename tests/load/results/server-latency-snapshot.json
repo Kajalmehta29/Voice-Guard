@@ -1,0 +1,147 @@
+{
+  "capturedAt": "2026-12-06T08:09:43.685322Z",
+  "benchmarkWindowStart": "2026-12-06T08:08:56.629996Z",
+  "e2eBurstWindowStart": "2026-12-06T08:09:34.356901Z",
+  "environment": {
+    "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpuModel": "Apple M2",
+    "logicalCpuCores": 8,
+    "hostRamBytes": 8589934592,
+    "dockerDaemon": "CPUs=8 TotalMemBytes=4108632064 ServerVersion=29.6.2",
+    "jvmFlags": "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 (eclipse-temurin:21.0.6_7-jre-alpine)",
+    "workerInstances": 2,
+    "workerConfig": {
+      "outboxPollMs": 250,
+      "outboxBatchSize": 100,
+      "workerPollMs": 150,
+      "workerBatchSize": 25,
+      "maxAttempts": 3,
+      "leaseRenewIntervalMs": 10000,
+      "claimIdleMs": 60000
+    },
+    "dbConnectionPool": {
+      "pool": "HikariCP",
+      "maximumPoolSize": 20,
+      "minimumIdle": 5,
+      "connectionTimeoutMs": 10000
+    },
+    "redisConfig": {
+      "image": "redis:7.4.2-alpine",
+      "persistence": "--appendonly yes --save 60 1",
+      "clientTimeout": "5s",
+      "streamKey": "voiceguard:audit:stream",
+      "consumerGroup": "voiceguard-audit-workers"
+    },
+    "llmProvider": "local-simulation"
+  },
+  "containerStats": [
+    {
+      "container": "voiceguard-app",
+      "cpuPercent": "26.92%",
+      "memUsage": "536.6MiB / 3.826GiB",
+      "memPercent": "13.70%"
+    },
+    {
+      "container": "voiceguard-postgres",
+      "cpuPercent": "0.39%",
+      "memUsage": "110.8MiB / 3.826GiB",
+      "memPercent": "2.83%"
+    },
+    {
+      "container": "voiceguard-redis",
+      "cpuPercent": "0.86%",
+      "memUsage": "10.33MiB / 3.826GiB",
+      "memPercent": "0.26%"
+    }
+  ],
+  "fullBenchmarkWindowLatency": {
+    "executionCount": 1489,
+    "avgTotalLatencyMs": 2.46,
+    "p50TotalLatencyMs": 2.0,
+    "p95TotalLatencyMs": 6.0,
+    "p99TotalLatencyMs": 11.0,
+    "avgAiLatencyMs": 1.01,
+    "p95AiLatencyMs": 1.0,
+    "completedCallsCount": 1489,
+    "avgQueueWaitMs": 872.96,
+    "p50QueueWaitMs": 998.68,
+    "p95QueueWaitMs": 1406.78,
+    "p99QueueWaitMs": 1655.95,
+    "avgEndToEndLatencyMs": 879.68,
+    "p50EndToEndLatencyMs": 1005.53,
+    "p95EndToEndLatencyMs": 1412.34,
+    "p99EndToEndLatencyMs": 1659.12,
+    "aiStatusBreakdown": {
+      "SUCCEEDED": 1489
+    },
+    "capturedAt": "2026-12-06T08:09:40.316602171Z"
+  },
+  "e2eBurstWindowLatency": {
+    "executionCount": 120,
+    "avgTotalLatencyMs": 1.89,
+    "p50TotalLatencyMs": 1.0,
+    "p95TotalLatencyMs": 4.0,
+    "p99TotalLatencyMs": 7.81,
+    "avgAiLatencyMs": 1.03,
+    "p95AiLatencyMs": 1.0,
+    "completedCallsCount": 120,
+    "avgQueueWaitMs": 1069.45,
+    "p50QueueWaitMs": 1058.34,
+    "p95QueueWaitMs": 1673.47,
+    "p99QueueWaitMs": 1681.9,
+    "avgEndToEndLatencyMs": 1074.78,
+    "p50EndToEndLatencyMs": 1061.44,
+    "p95EndToEndLatencyMs": 1676.03,
+    "p99EndToEndLatencyMs": 1689.29,
+    "aiStatusBreakdown": {
+      "SUCCEEDED": 120
+    },
+    "capturedAt": "2026-12-06T08:09:40.325682421Z"
+  },
+  "queueSnapshotAfterBenchmark": {
+    "redisReachable": true,
+    "streamKey": "voiceguard:audit:stream",
+    "consumerGroup": "voiceguard-audit-workers",
+    "streamLength": 2928,
+    "consumerGroupPending": 0,
+    "redisDlqStreamLength": 0,
+    "outboxPending": 0,
+    "outboxPublished": 2928,
+    "outboxFailed": 0,
+    "dlqOpenJobs": 0,
+    "dlqRequeuedJobs": 0,
+    "callsByStatus": {
+      "INGESTED": 0,
+      "QUEUED": 0,
+      "PROCESSING": 0,
+      "RETRY_SCHEDULED": 0,
+      "COMPLETED": 2926,
+      "NEEDS_HUMAN_REVIEW": 2,
+      "DEAD_LETTERED": 0
+    },
+    "capturedAt": "2026-12-06T08:09:40.457352713Z"
+  },
+  "workersSnapshot": [
+    {
+      "workerId": "worker-0c3dfc25d909-114ff718",
+      "hostname": "0c3dfc25d909",
+      "status": "ACTIVE",
+      "activeJobs": 0,
+      "processedCount": 2828,
+      "failedCount": 0,
+      "lastHeartbeatAt": "2026-12-06T08:09:37.739935Z",
+      "stale": false
+    },
+    {
+      "workerId": "worker-08da93eb03c4-6dc690e5",
+      "hostname": "08da93eb03c4",
+      "status": "ACTIVE",
+      "activeJobs": 0,
+      "processedCount": 30,
+      "failedCount": 0,
+      "lastHeartbeatAt": "2026-12-06T08:05:49.571717Z",
+      "stale": true
+    }
+  ]
+}

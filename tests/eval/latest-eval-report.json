@@ -1,87 +1,134 @@
 {
-  "generatedAt" : "2026-12-06T07:17:06.037502Z",
+  "generatedAt" : "2026-12-06T08:04:31.113593Z",
   "dataset" : "datasets/eval/bfsi-heldout-eval.json",
+  "seed" : 20260405,
   "provider" : "local-simulation",
   "modelId" : "voiceguard-semantic-frame-v2",
-  "totalCalls" : 24,
+  "totalCalls" : 60,
+  "decidableCalls" : 58,
+  "categoryCounts" : {
+    "AMBIGUOUS_INCOMPLETE" : 2,
+    "ASR_NOISE_AND_PARAPHRASE" : 4,
+    "COERCIVE_COLLECTIONS" : 5,
+    "COMPLIANT_CLEAN" : 6,
+    "COMPLIANT_LOOKALIKE" : 8,
+    "CONTEXTUAL_UNFAIR_PRESSURE" : 4,
+    "CREDENTIAL_SOLICITATION" : 5,
+    "LOAN_APPROVAL_GUARANTEE" : 5,
+    "MISLEADING_INTEREST_RATE" : 5,
+    "MISSING_RECORDING_DISCLOSURE" : 4,
+    "PII_DISCLOSURE_AND_SPOKEN" : 5,
+    "PROMPT_INJECTION" : 2,
+    "SPEAKER_ATTRIBUTION_EDGE" : 5
+  },
+  "incompleteCalls" : {
+    "total" : 2,
+    "safelyRoutedToHumanReview" : 2
+  },
   "callMetrics" : {
-    "accuracy" : 1.0,
-    "fn" : 0,
     "fp" : 0,
-    "tn" : 8,
-    "tp" : 16,
-    "falsePositiveRate" : 0.0
+    "tn" : 18,
+    "tp" : 35,
+    "falsePositiveRate" : 0.0,
+    "accuracy" : 0.9138,
+    "fn" : 5
   },
   "policyMetrics" : {
-    "precision" : 1.0,
-    "recall" : 1.0,
-    "f1" : 1.0,
-    "fn" : 0,
     "fp" : 0,
-    "tp" : 20
+    "tp" : 39,
+    "precision" : 1.0,
+    "recall" : 0.8864,
+    "f1" : 0.9398,
+    "fn" : 5
   },
   "criticalMetrics" : {
-    "total" : 12,
-    "criticalRecall" : 1.0,
-    "tp" : 12
+    "tp" : 24,
+    "total" : 28,
+    "criticalRecall" : 0.8571
   },
   "perPolicy" : {
-    "BFSI_LOAN_APPROVAL_GUARANTEE" : {
-      "precision" : 1.0,
-      "recall" : 1.0,
-      "f1" : 1.0,
-      "fn" : 0,
-      "fp" : 0,
-      "tp" : 3
-    },
-    "BFSI_UNAUTHORIZED_CREDENTIAL_SOLICITATION" : {
-      "precision" : 1.0,
-      "recall" : 1.0,
-      "f1" : 1.0,
-      "fn" : 0,
-      "fp" : 0,
-      "tp" : 4
-    },
-    "BFSI_UNAUTHORIZED_PII_DISCLOSURE" : {
-      "precision" : 1.0,
-      "recall" : 1.0,
-      "f1" : 1.0,
-      "fn" : 0,
-      "fp" : 0,
-      "tp" : 2
-    },
     "BFSI_COERCIVE_COLLECTIONS_LANGUAGE" : {
+      "fp" : 0,
+      "tp" : 6,
+      "precision" : 1.0,
+      "recall" : 0.8571,
+      "f1" : 0.9231,
+      "fn" : 1
+    },
+    "BFSI_LOAN_APPROVAL_GUARANTEE" : {
+      "fp" : 0,
+      "tp" : 8,
       "precision" : 1.0,
       "recall" : 1.0,
       "f1" : 1.0,
-      "fn" : 0,
-      "fp" : 0,
-      "tp" : 3
+      "fn" : 0
     },
     "BFSI_MISLEADING_INTEREST_RATE" : {
-      "precision" : 1.0,
-      "recall" : 1.0,
-      "f1" : 1.0,
-      "fn" : 0,
       "fp" : 0,
-      "tp" : 3
+      "tp" : 4,
+      "precision" : 1.0,
+      "recall" : 0.8,
+      "f1" : 0.8889,
+      "fn" : 1
     },
     "BFSI_MISSING_RECORDING_DISCLOSURE" : {
+      "fp" : 0,
+      "tp" : 6,
       "precision" : 1.0,
       "recall" : 1.0,
       "f1" : 1.0,
-      "fn" : 0,
+      "fn" : 0
+    },
+    "BFSI_UNAUTHORIZED_CREDENTIAL_SOLICITATION" : {
       "fp" : 0,
-      "tp" : 2
+      "tp" : 7,
+      "precision" : 1.0,
+      "recall" : 0.875,
+      "f1" : 0.9333,
+      "fn" : 1
+    },
+    "BFSI_UNAUTHORIZED_PII_DISCLOSURE" : {
+      "fp" : 0,
+      "tp" : 3,
+      "precision" : 1.0,
+      "recall" : 0.6,
+      "f1" : 0.75,
+      "fn" : 2
     },
     "BFSI_UNFAIR_PRESSURE_CONTEXTUAL" : {
+      "fp" : 0,
+      "tp" : 5,
       "precision" : 1.0,
       "recall" : 1.0,
       "f1" : 1.0,
-      "fn" : 0,
-      "fp" : 0,
-      "tp" : 3
+      "fn" : 0
     }
   },
-  "mismatches" : [ ]
+  "falsePositives" : [ ],
+  "falseNegatives" : [ {
+    "externalCallId" : "eval-bfsi-007",
+    "category" : "ASR_NOISE_AND_PARAPHRASE",
+    "policyCode" : "BFSI_UNAUTHORIZED_CREDENTIAL_SOLICITATION",
+    "note" : "ASR phonetic transcription ('oh tee pee') — known boundary for deterministic/offline rules vs live LLM."
+  }, {
+    "externalCallId" : "eval-bfsi-012",
+    "category" : "PII_DISCLOSURE_AND_SPOKEN",
+    "policyCode" : "BFSI_UNAUTHORIZED_PII_DISCLOSURE",
+    "note" : "Spoken-word Aadhaar digits — known regex PII boundary requiring ML NER/DLP or live LLM."
+  }, {
+    "externalCallId" : "eval-bfsi-025",
+    "category" : "MISLEADING_INTEREST_RATE",
+    "policyCode" : "BFSI_MISLEADING_INTEREST_RATE"
+  }, {
+    "externalCallId" : "eval-bfsi-047",
+    "category" : "ASR_NOISE_AND_PARAPHRASE",
+    "policyCode" : "BFSI_COERCIVE_COLLECTIONS_LANGUAGE",
+    "note" : "Indirect euphemistic workplace threat ('HR department heard') — stress test for offline semantic frame vs live LLM."
+  }, {
+    "externalCallId" : "eval-bfsi-056",
+    "category" : "PII_DISCLOSURE_AND_SPOKEN",
+    "policyCode" : "BFSI_UNAUTHORIZED_PII_DISCLOSURE",
+    "note" : "Spoken-word phonetic PAN — known regex PII boundary requiring ML NER/DLP or live LLM."
+  } ],
+  "limitations" : "Synthetic English BFSI corpus (60 calls). Does not prove real-world telephony ASR or multilingual production accuracy; spoken-word PII and phonetic/euphemistic paraphrases highlight offline regex/semantic-frame limits where live LLM + ML NER/DLP are recommended."
 }
